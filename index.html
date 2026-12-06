@@ -12,8 +12,7 @@ html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}
    COLOUR white ground, near-black ink, blue #0a5cff leads, green under, red over, amber warning
    TYPE Figtree 800 display + Figtree text
    LAYOUT laptop: title + month nav top, summary band with big figures and stacked bar, then groups in two columns; phone: one column */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6470,#9aa3ae);--line:light-dark(#e3e6ea,#262c35);--panel:light-dark(#f5f7fa,#161b22);--blue:light-dark(#0a5cff,#4c8bff);--green:light-dark(#00895a,#2fc78b);--red:light-dark(#d81f17,#ff6a60);--amber:light-dark(#c98a00,#ffc23d);--field:light-dark(#ffffff,#0e1116)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6470,#9aa3ae);--line:light-dark(#e3e6ea,#262c35);--panel:light-dark(#f5f7fa,#161b22);--blue:light-dark(#0a5cff,#4c8bff);--green:light-dark(#00895a,#2fc78b);--red:light-dark(#d81f17,#ff6a60);--amber:light-dark(#c98a00,#ffc23d);--field:light-dark(#ffffff,#0e1116)}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;margin:0}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -38,7 +37,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .track s{position:absolute;top:-4px;bottom:-4px;width:3px;background:#ffc23d}
 .legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px;font-weight:700;margin-top:8px;color:#d6e4ff}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:24px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.col+.col{border-left:1px solid var(--line)}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}.col+.col{border-left:0;border-top:1px solid var(--line)}.col+.col .head{display:none}}
 .card{border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .card h2{margin:0;padding:14px 16px;font-size:20px;font-weight:800;display:flex;justify-content:space-between;gap:12px;background:var(--panel);border-bottom:1px solid var(--line)}
 .card h2 small{font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -144,7 +146,7 @@ input.plain{padding:0 10px;text-align:left}
  <label class="fl">Date<input id="txd" type="date" class="plain" required></label>
  <label class="fl note2">Note or merchant<input id="txn" class="plain" maxlength="80" placeholder="e.g. Publix"></label>
  <button type="submit" class="add">Add</button>
-</form><div class="newcard" id="newcat" hidden><label class="fl">New category name<input id="ncatn" class="plain" maxlength="30" placeholder="e.g. Pet care"></label><label class="fl" style="flex:0 1 200px">Group<select id="ncg"></select></label><button type="button" id="ncatsave" class="add">Save category</button><button type="button" id="ncatcancel">Cancel</button></div><div class="newcard" id="newcard" hidden><label class="fl">New card name<input id="ncn" class="plain" maxlength="30" placeholder="e.g. Amex Gold or Chase Visa"></label><button type="button" id="ncsave" class="add">Save card</button><button type="button" id="nccancel">Cancel</button></div><div class="note txmsg" id="txmsg" role="status"></div></section></div></div>
+</form><div class="newcard" id="newcat" hidden><label class="fl">New category name<input id="ncatn" class="plain" maxlength="30" placeholder="e.g. Pet care"></label><label class="fl" style="flex:0 1 200px">Type<select id="ncg"></select></label><button type="button" id="ncatsave" class="add">Save category</button><button type="button" id="ncatcancel">Cancel</button></div><div class="newcard" id="newcard" hidden><label class="fl">New card name<input id="ncn" class="plain" maxlength="30" placeholder="e.g. Amex Gold or Chase Visa"></label><button type="button" id="ncsave" class="add">Save card</button><button type="button" id="nccancel">Cancel</button></div><div class="note txmsg" id="txmsg" role="status"></div></section></div></div>
 
 <div class="band"><div class="wrap grid" id="groups"></div></div>
 
@@ -197,14 +199,19 @@ custom.forEach(addToLists);
 
 function rowHTML(name,kind){
  const i=id(name);
- return `<div class="row" data-n="${i}" data-kind="${kind}"><span class="name">${ex(name)}${kind==="exp"?`<label class="rep"><input type="checkbox" id="rep-${i}" data-rep> Every month</label>`:""}</span>
+ return `<div class="row" data-n="${i}" data-kind="${kind}"><span class="name">${ex(name)}<label class="rep"><input type="checkbox" id="rep-${kind}-${i}" data-rep> Every month</label></span>
  <span class="money"><input id="${kind}-b-${i}" inputmode="decimal" aria-label="${ex(name)} ${kind==="inc"?"expected":"budget"}" data-f="b"></span>
  <span class="money"><input id="${kind}-a-${i}" readonly tabindex="-1" aria-label="${ex(name)} ${kind==="inc"?"received":"spent"}, from entries" data-f="a"></span>
  <span class="left none" data-left>—</span><span class="bar"><i style="width:0"></i></span></div>`;
 }
-function buildGroups(){document.getElementById("groups").innerHTML=
+function buildGroups(){
+ const exp=GROUPS.flatMap(g=>g.items).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
+ const h=Math.ceil(exp.length/2);
+ const head='<div class="head"><span>Category</span><span>Budget</span><span>Spent</span><span>Left</span></div>';
+ document.getElementById("groups").innerHTML=
  `<section class="card income"><h2>Income <small data-gt="inc"></small></h2><div class="head"><span>Item</span><span>Expected</span><span>Received</span><span>To come</span></div>${INCOME.map(n=>rowHTML(n,"inc")).join("")}</section>`+
- GROUPS.map((g,gi)=>`<section class="card"><h2>${g.t} <small data-gt="${gi}"></small></h2><div class="head"><span>Category</span><span>Budget</span><span>Spent</span><span>Left</span></div>${g.items.map(n=>rowHTML(n,"exp")).join("")}</section>`).join("");}
+ `<section class="card expenses"><h2>Expenses <small data-gt="exp"></small></h2><div class="cols"><div class="col">${head}${exp.slice(0,h).map(n=>rowHTML(n,"exp")).join("")}</div><div class="col">${head}${exp.slice(h).map(n=>rowHTML(n,"exp")).join("")}</div></div></section>`;
+}
 buildGroups();
 
 const recs=store._rec||(store._rec={});
@@ -329,11 +336,13 @@ function buildNames(){INCOME.forEach(n=>NAMES["inc:"+id(n)]=n);GROUPS.forEach(g=
 buildNames();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function today(){const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")}
-function buildCatSel(sel){const s=document.getElementById("txc");s.innerHTML='<option value="" disabled selected>Choose a category</option>'+
- GROUPS.map(g=>`<optgroup label="${g.t}">${g.items.map(n=>`<option value="exp:${id(n)}">${esc(n)}</option>`).join("")}</optgroup>`).join("")+
- `<optgroup label="Income">${INCOME.map(n=>`<option value="inc:${id(n)}">${esc(n)}</option>`).join("")}</optgroup>`+'<option value="__newcat">+ Add a category…</option>';if(sel)s.value=sel}
+function buildCatSel(sel){const s=document.getElementById("txc");
+ const exp=GROUPS.flatMap(g=>g.items).sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}));
+ s.innerHTML='<option value="" disabled selected>Choose a category</option>'+
+ `<optgroup label="Expenses">${exp.map(n=>`<option value="exp:${id(n)}">${esc(n)}</option>`).join("")}</optgroup>`+
+ `<optgroup label="Income">${INCOME.map(n=>`<option value="inc:${id(n)}">${esc(n)}</option>`).join("")}</optgroup>`+'<option value="__newcat">+ Add a category\u2026</option>';if(sel)s.value=sel}
 buildCatSel();
-document.getElementById("ncg").innerHTML=GROUPS.map(g=>`<option value="${g.t}">${g.t}</option>`).join("")+'<option value="__inc">Income</option>';
+document.getElementById("ncg").innerHTML='<option value="Personal">Expense</option><option value="__inc">Income</option>';
 document.getElementById("txc").addEventListener("change",e=>{const p=document.getElementById("newcat");if(e.target.value==="__newcat"){p.hidden=false;document.getElementById("ncatn").focus()}else p.hidden=true});
 document.getElementById("ncatcancel").onclick=()=>{document.getElementById("newcat").hidden=true;document.getElementById("txc").value=""};
 document.getElementById("ncatsave").onclick=()=>{
@@ -345,7 +354,7 @@ document.getElementById("ncatsave").onclick=()=>{
  buildGroups();buildNames();buildCatSel(k);load();
  document.getElementById("ncatn").value="";document.getElementById("newcat").hidden=true;
  document.getElementById("payl").style.visibility=g==="__inc"?"hidden":"visible";
- msg.innerHTML='<span class="saved">✓ Saved</span> '+esc("New category: "+n+" ("+(g==="__inc"?"Income":g)+")");
+ msg.innerHTML='<span class="saved">✓ Saved</span> '+esc("New category: "+n+" ("+(g==="__inc"?"Income":"Expense")+")");
 };
 function syncTx(){
  const m=mk(),d=cur(),sums={};
